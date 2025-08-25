@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Health Calculator</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: linear-gradient(to right, #c9d6ff, #e2e2e2);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+      .calculator {
+        background: #fff;
+        padding: 30px 40px;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        width: 320px;
+      }
+      h1 {
+        text-align: center;
+        color: #1f78b4;
+      }
+      .switch {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 20px;
+      }
+      .switch label {
+        cursor: pointer;
+        font-weight: bold;
+      }
+      input[type="number"],
+      select {
+        width: 100%;
+        padding: 8px 10px;
+        margin: 8px 0 16px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+      }
+      button {
+        width: 100%;
+        padding: 12px;
+        background-color: #1f78b4;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      button:hover {
+        background-color: #1565a0;
+      }
+      #result {
+        margin-top: 20px;
+        font-size: 18px;
+        text-align: center;
+        color: #1f78b4;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="calculator">
+      <h1>Health Calculator</h1>
+
+      <div class="switch">
+        <label
+          ><input type="radio" name="calcType" value="bmi" checked /> BMI</label
+        >
+        <label><input type="radio" name="calcType" value="bmr" /> BMR</label>
+      </div>
+
+      <form id="calcForm">
+        <!-- BMI Fields -->
+        <div id="bmiFields">
+          <label>Height (cm): <input type="number" name="bmiHeight" /></label>
+          <label>Weight (kg): <input type="number" name="bmiWeight" /></label>
+        </div>
+
+        <!-- BMR Fields -->
+        <div id="bmrFields" style="display: none">
+          <label>Height (cm): <input type="number" name="bmrHeight" /></label>
+          <label>Weight (kg): <input type="number" name="bmrWeight" /></label>
+          <label>Age: <input type="number" name="bmrAge" /></label>
+          <label
+            >Gender:
+            <select name="bmrGender">
+              <option value="">Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </label>
+        </div>
+
+        <button type="submit">Calculate</button>
+      </form>
+
+      <div id="result"></div>
+    </div>
+
+    <script>
+      const bmiSection = document.getElementById("bmiFields");
+      const bmrSection = document.getElementById("bmrFields");
+      const form = document.getElementById("calcForm");
+      const resultCal = document.getElementById("result");
+
+      // Toggle BMI/BMR
+      document.querySelectorAll('input[name="calcType"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          if (radio.value === "bmi" && radio.checked) {
+            bmiSection.style.display = "block";
+            bmrSection.style.display = "none";
+          } else {
+            bmiSection.style.display = "none";
+            bmrSection.style.display = "block";
+          }
+          resultCal.textContent = "";
+        });
+      });
+
+      // Handle submit
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const calcType = document.querySelector(
+          'input[name="calcType"]:checked'
+        ).value;
+        let endpoint = "";
+        let data = {};
+
+        if (calcType === "bmi") {
+          const height = parseFloat(form.bmiHeight.value);
+          const weight = parseFloat(form.bmiWeight.value);
+          if (!height || !weight) {
+            resultCal.textContent = "Please fill all fields";
+            return;
+          }
+          data = { height, weight };
+          endpoint = "http://localhost:3000/bmi";
+        } else {
+          const height = parseFloat(form.bmrHeight.value);
+          const weight = parseFloat(form.bmrWeight.value);
+          const age = parseInt(form.bmrAge.value);
+          const gender = form.bmrGender.value;
+          if (!height || !weight || !age || !gender) {
+            resultCal.textContent = "Please fill all fields";
+            return;
+          }
+          data = { height, weight, age, gender };
+          endpoint = "http://localhost:3000/bmr";
+        }
+
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          if (!response.ok) {
+            const text = await response.text();
+            console.error("Server error:", text);
+            resultCal.textContent = "Server returned an error";
+            return;
+          }
+          const result = await response.json();
+          if (calcType === "bmi") resultCal.textContent = `BMI: ${result.bmi}`;
+          if (calcType === "bmr") resultCal.textContent = `BMR: ${result.bmr}`;
+        } catch (err) {
+          console.error(err);
+          resultCal.textContent = "Network or parsing error";
+        }
+      });
+    </script>
+  </body>
+</html>
